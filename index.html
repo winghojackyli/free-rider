@@ -38,7 +38,7 @@ function hideWheelLabels(){wheelLabels.forEach((node,i)=>{node.classList.remove(
 function el(tag,attr,txt){const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attr))node.setAttribute(k,v);if(txt)node.textContent=txt;svg.append(node);return node}
 function polar(a,r){const x=(a-90)*Math.PI/180;return [150+Math.cos(x)*r,150+Math.sin(x)*r]}
 labels.forEach((s,i)=>{const a=i*slice-slice/2,b=a+slice,p=polar(a,142),q=polar(b,142);el('path',{d:`M150 150 L${p.join(' ')} A142 142 0 0 1 ${q.join(' ')} Z`,fill:wheelColor(i),stroke:'#171717','stroke-width':3})});
-labels.forEach((s,i)=>{const m=polar(i*slice,100);wheelLabels.push(el('text',{class:'wheel-option',x:m[0],y:m[1],fill:wheelColor(i),'aria-hidden':'true','text-anchor':'middle','dominant-baseline':'central','font-size':19,'font-weight':900,transform:`rotate(${i*slice>90&&i*slice<270?i*slice+180:i*slice} ${m.join(' ')})`},s))});
+labels.forEach((s,i)=>{const m=polar(i*slice,100);wheelLabels.push(el('text',{class:'wheel-option',x:m[0],y:m[1],fill:wheelColor(i),'aria-hidden':'true','text-anchor':'middle','dominant-baseline':'central','font-size':19,'font-weight':900},s))});
 el('circle',{cx:150,cy:150,r:142,fill:'none',stroke:'#171717','stroke-width':5});el('circle',{cx:150,cy:150,r:35,fill:'#ed3d35',stroke:'#171717','stroke-width':4});el('text',{x:150,y:150,fill:'#fff','font-size':15,'font-weight':900,'text-anchor':'middle','dominant-baseline':'central'},'一齊做');
 let rotation=0,spins=0;const normalize=a=>((a%360)+360)%360;
 $('spin').onclick=()=>{
@@ -52,7 +52,12 @@ $('spin').onclick=()=>{
     // Snap to the exact final angle before exposing any text, even if the fallback fires.
     svg.style.transition='none';rotation=normalize(rotation);svg.style.transform=`rotate(${rotation}deg)`;void svg.getBoundingClientRect();svg.style.transition='';
     const winner=Math.round(normalize(-rotation)/slice)%labels.length;
-    hideWheelLabels();wheelLabels[winner].setAttribute('fill','#171717');wheelLabels[winner].setAttribute('aria-hidden','false');wheelLabels[winner].classList.add('winner');
+    hideWheelLabels();
+    // Counter-rotate the winning label around its own anchor, not the wheel center.
+    // Its screen-space angle is always zero, regardless of the winning segment.
+    const winningLabel=wheelLabels[winner];
+    winningLabel.setAttribute('transform',`rotate(${-rotation} ${winningLabel.getAttribute('x')} ${winningLabel.getAttribute('y')})`);
+    winningLabel.setAttribute('fill','#171717');winningLabel.setAttribute('aria-hidden','false');winningLabel.classList.add('winner');
     $('wheelResult').textContent='結果：'+labels[winner]+'！其他人辛苦晒（口頭上）。';reveal($('wheelResult'));$('spin').disabled=false;$('spin').textContent='再抽一次 · 公平分工';spins++;$('status').textContent='今日已成功分工 '+spins+' 次，你負責 '+spins+' 次。';
   }
   function onEnd(e){if(e.target===svg&&e.propertyName==='transform')finish()}
